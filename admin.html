@@ -150,9 +150,9 @@
   </main>
 
 <script>
-  // KONFIGURASI SUPABASE DIISI NANTI
-  const SUPABASE_URL = "ISI_URL_PROJECT";
-  const SUPABASE_ANON_KEY = "ISI_PUBLISHABLE_KEY";
+ // KONFIGURASI SUPABASE
+const SUPABASE_URL = "https://jvgpkcufjkthxusjzrof.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_RnrmYSymRa9VPi2U2eiXoQ_uITp88rI";
 
   const db = window.supabase.createClient(
     SUPABASE_URL,
@@ -227,10 +227,15 @@
 
     const table = tables[section];
 
-    const { data, error } = await db
-      .from(table)
-      .select("*")
-      .order("created_at", { ascending: false });
+    let query = db.from(table).select("*");
+
+if (section === "pages") {
+  query = query.order("updated_at", { ascending: false });
+} else {
+  query = query.order("created_at", { ascending: false });
+}
+
+const { data, error } = await query;
 
     const list = document.getElementById("listArea");
 
@@ -275,8 +280,6 @@
       SUPABASE_ANON_KEY !== "ISI_PUBLISHABLE_KEY") {
     checkSession();
   }
-  const SUPABASE_URL = "https://jvgpkcufjkthxusjzrof.supabase.co";
-  const SUPABASE_ANON_KEY = "sb_publishable_RnrmYSymRa9VPi2U2eiXoQ_uITp88rI";
 </script>
 
 </body>
