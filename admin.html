@@ -1,0 +1,281 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PG 620 | Admin Dashboard</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #100d0b;
+      color: #f4e8d0;
+      min-height: 100vh;
+    }
+
+    .login, .dashboard {
+      max-width: 1100px;
+      margin: auto;
+      padding: 25px;
+    }
+
+    .login {
+      max-width: 420px;
+      padding-top: 100px;
+    }
+
+    .panel {
+      background: #201914;
+      border: 1px solid #6e512c;
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    h1, h2 {
+      color: #d9b56e;
+      margin-bottom: 15px;
+    }
+
+    p {
+      color: #c6b69d;
+      margin-bottom: 15px;
+    }
+
+    input, textarea, button {
+      width: 100%;
+      padding: 13px;
+      margin: 8px 0;
+      border-radius: 9px;
+      border: 1px solid #725a36;
+      background: #15110e;
+      color: white;
+      font-size: 15px;
+    }
+
+    button {
+      background: #b58a45;
+      color: #160f08;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #382b20;
+      color: #f4e8d0;
+    }
+
+    .menu {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .menu button {
+      min-height: 75px;
+      background: #292018;
+      color: #e8c783;
+      border: 1px solid #71542e;
+    }
+
+    .item {
+      padding: 15px;
+      border-bottom: 1px solid #55412c;
+      overflow-wrap: anywhere;
+    }
+
+    .item button {
+      width: auto;
+      padding: 9px 14px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (max-width: 600px) {
+      .login, .dashboard {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <section class="login" id="login">
+    <div class="panel">
+      <h1>PG 620</h1>
+      <p>Admin Dashboard · Al Mubtariz Generation</p>
+
+      <input id="email" type="email" placeholder="Email admin">
+      <input id="password" type="password" placeholder="Password">
+
+      <button onclick="loginAdmin()">MASUK DASHBOARD</button>
+      <p id="loginMessage"></p>
+    </div>
+  </section>
+
+  <main class="dashboard hidden" id="dashboard">
+
+    <div class="panel">
+      <h1>Dashboard Admin</h1>
+      <p>Selamat datang di pusat pengelolaan PG 620.</p>
+      <button class="secondary" onclick="logoutAdmin()">Logout</button>
+    </div>
+
+    <div class="menu">
+      <button onclick="showSection('gallery')">🖼️ GALERI</button>
+      <button onclick="showSection('news')">📰 BERITA</button>
+      <button onclick="showSection('videos')">🎬 VIDEO</button>
+      <button onclick="showSection('pages')">📄 HALAMAN</button>
+    </div>
+
+    <section class="panel" id="content">
+      <h2>Selamat datang!</h2>
+      <p>Pilih menu untuk mengelola konten website.</p>
+    </section>
+
+  </main>
+
+<script>
+  // KONFIGURASI SUPABASE DIISI NANTI
+  const SUPABASE_URL = "ISI_URL_PROJECT";
+  const SUPABASE_ANON_KEY = "ISI_PUBLISHABLE_KEY";
+
+  const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+  );
+
+  let currentSection = "";
+
+  async function loginAdmin() {
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+    const message = document.getElementById("loginMessage");
+
+    message.textContent = "Memeriksa akun...";
+
+    const { data, error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) {
+      message.textContent = error.message;
+      return;
+    }
+
+    if (data.user.app_metadata?.role !== "admin") {
+      await db.auth.signOut();
+      message.textContent = "Akun ini bukan admin PG 620.";
+      return;
+    }
+
+    openDashboard();
+  }
+
+  async function openDashboard() {
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("dashboard").classList.remove("hidden");
+  }
+
+  async function logoutAdmin() {
+    await db.auth.signOut();
+    location.reload();
+  }
+
+  function showSection(section) {
+    currentSection = section;
+
+    const titles = {
+      gallery: "Kelola Galeri",
+      news: "Kelola Berita",
+      videos: "Kelola Video",
+      pages: "Kelola Halaman"
+    };
+
+    document.getElementById("content").innerHTML = `
+      <h2>${titles[section]}</h2>
+      <p>Kelola konten website PG 620.</p>
+      <div id="formArea"></div>
+      <div id="listArea">Memuat data...</div>
+    `;
+
+    loadContent(section);
+  }
+
+  async function loadContent(section) {
+    const tables = {
+      gallery: "gallery_items",
+      news: "news_posts",
+      videos: "videos",
+      pages: "site_pages"
+    };
+
+    const table = tables[section];
+
+    const { data, error } = await db
+      .from(table)
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    const list = document.getElementById("listArea");
+
+    if (error) {
+      list.textContent = "Gagal memuat: " + error.message;
+      return;
+    }
+
+    if (!data.length) {
+      list.textContent = "Belum ada konten.";
+      return;
+    }
+
+    list.innerHTML = data.map(item => `
+      <div class="item">
+        <strong>${escapeHTML(item.title || "Tanpa judul")}</strong>
+        <p>${escapeHTML(item.slug || item.description || "")}</p>
+      </div>
+    `).join("");
+  }
+
+  function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
+  }
+
+  async function checkSession() {
+    const { data } = await db.auth.getSession();
+    const user = data.session?.user;
+
+    if (user?.app_metadata?.role === "admin") {
+      openDashboard();
+    }
+  }
+
+  if (SUPABASE_URL !== "ISI_URL_PROJECT" &&
+      SUPABASE_ANON_KEY !== "ISI_PUBLISHABLE_KEY") {
+    checkSession();
+  }
+</script>
+
+</body>
+</html>
